@@ -1,20 +1,8 @@
-﻿/* ==========================================================
-   ค่าเชื่อมต่อ Firebase ของ YesToday (ใช้ตอนขึ้นเว็บด้วย GitHub Pages)
-
-   วิธีใส่ค่า
-   1) Firebase Console → รูปเฟือง Project settings → เลื่อนลงไปที่ Your apps
-      → เลือกเว็บแอป → SDK setup and configuration → เลือก Config
-   2) กดคัดลอกโค้ด แล้ววางทับทั้งไฟล์นี้ได้เลย
-      (หรือจะกรอกเฉพาะค่าในเครื่องหมายคำพูดด้านล่างก็ได้)
-   3) บันทึกไฟล์ แล้วอัปโหลดไว้ข้าง index.html
-
-   ไม่บังคับ: ถ้ามีคีย์ Google Maps ให้เพิ่มบรรทัด googleMapsKey: "คีย์" ไว้ท้ายไฟล์
-   ========================================================== */
 const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyCX3dBIoPh8Sw-VVeSK6agQP62MNokuZmY",
+  authDomain: "yestoday-68632.firebaseapp.com",
+  projectId: "yestoday-68632",
+  storageBucket: "yestoday-68632.firebasestorage.app",
+  messagingSenderId: "758010676949",
+  appId: "1:758010676949:web:04feba1d3160be20fc045c"
 };
