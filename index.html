@@ -1041,6 +1041,43 @@ button,a,label,.room,.pin{touch-action:manipulation}
 .map-card:has(.map-attr) .map-pop{bottom:24px}
 .map-svg.on-tiles .pin text.pin-lab{fill:#FFF1D6}
 .map-card:has(.pop-acts) .map-zoom{display:none}
+/* ===== รอบ 4: เติมดาวเพชรผ่านพร้อมเพย์ ===== */
+.pp-way{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(142,235,255,.35);background:rgba(0,0,0,.25)}
+.pp-way .ic{width:22px;height:22px;flex:none}
+.pp-way span{display:flex;flex-direction:column;line-height:1.3}
+.pp-way small{color:var(--text-3)}
+.pp-card{background:#fff;color:#111;border-radius:18px;padding:14px 14px 12px;text-align:center;max-width:300px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pp-head{display:flex;justify-content:center;align-items:baseline;gap:8px;padding:6px 0 10px;border-bottom:1px solid #e5e5e5;margin-bottom:8px}
+.pp-head b{font-size:18px;color:#0b3a6e}
+.pp-head span{font-size:12px;color:#555;letter-spacing:.04em}
+.pp-qr{width:min(240px,70vw);margin:0 auto}
+.pp-qr.sm{width:150px;margin:0}
+.pp-qr .qr-svg,.pp-qr .qr-img{display:block;width:100%;height:auto;image-rendering:pixelated;-webkit-touch-callout:default}
+.pp-amt{font-size:28px;font-weight:700;margin-top:6px;color:#111}
+.pp-to{font-size:13px;color:#333;margin-top:2px}
+.pp-ref{font-size:12px;color:#666;margin-top:4px}
+.pp-ref b{color:#111;letter-spacing:.04em}
+.pp-acts{justify-content:center;margin:10px 0 4px}
+.pp-steps{margin:8px 0}
+.pp-slip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+.pp-slip img{width:64px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line-strong)}
+.pp-slip .faint .ic{vertical-align:-3px;margin-right:4px}
+.pp .btn-block+.btn-block{margin-top:8px}
+.tp-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.tp-pill.wait{background:rgba(255,184,0,.16);color:#FFC857;border:1px solid rgba(255,184,0,.4)}
+.tp-pill.ok{background:rgba(52,211,153,.14);color:#6EE7B7;border:1px solid rgba(52,211,153,.4)}
+.tp-pill.no{background:rgba(248,113,113,.14);color:#FCA5A5;border:1px solid rgba(248,113,113,.4)}
+.tp-mine .line .l{display:flex;flex-direction:column;gap:2px}
+.tp-mine .line .l small{font-size:12px}
+.tp-why{color:#FCA5A5}
+.tp-thumb{width:52px;height:72px;border-radius:10px;overflow:hidden;flex:none;padding:0;border:1px solid var(--line-strong);background:rgba(0,0,0,.3);display:grid;place-items:center;cursor:zoom-in}
+.tp-thumb img{width:100%;height:100%;object-fit:cover}
+.tp-slip-big{display:block;max-width:100%;max-height:60vh;margin:0 auto 12px;border-radius:12px;border:1px solid var(--line-strong)}
+.pay-test{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0}
+.pay-test .pp-qr{background:#fff;padding:6px;border-radius:10px}
+.pay-test p{flex:1;min-width:160px;margin:0}
+.pay-set .chips{margin-top:10px}
+.tp-amt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1085,7 +1122,7 @@ window.YT_GMAPS_KEY = "";
   if (fh && !ok(window.YT_FIREBASE_CONFIG)) {
     try { var j = JSON.parse(get('/__/firebase/init.json') || 'null'); if (ok(j)) put(j); } catch (e) { /* ลองไฟล์ด้านล่างต่อ */ }
   }
-  if (ok(window.YT_FIREBASE_CONFIG) && (fh || window.YT_GMAPS_KEY)) return;
+  if (ok(window.YT_FIREBASE_CONFIG)) return;
   /* 2) เว็บอื่น เช่น GitHub Pages: อ่านไฟล์ firebase-config.txt (วางโค้ดที่ก๊อปจาก Firebase Console ทั้งก้อนได้) */
   var t = get('firebase-config.txt?v=' + Date.now());
   if (!t) return;
@@ -3758,11 +3795,12 @@ async function fbAfterSignIn(u) {
   try {
     const us = await getDoc(uref);
     if (!us.exists()) {
-      await setDoc(uref, { email: ME.email, name: ME.name, provider: ME.provider, pts: ST.pts, gems: ST.gems, owned: ST.owned, eq: ST.eq, banned: false, createdAt: serverTimestamp(), lastSeen: serverTimestamp() });
+      ST.gems = 0; PTS.gems = 0; stSaveLocal();   /* ดาวเพชรได้จากการเติมเงินที่แอดมินอนุมัติเท่านั้น */
+      await setDoc(uref, { email: ME.email, name: ME.name, provider: ME.provider, pts: ST.pts, gems: 0, owned: ST.owned, eq: ST.eq, banned: false, createdAt: serverTimestamp(), lastSeen: serverTimestamp() });
     } else {
       const d = us.data() || {};
       if (d.name) ME.name = d.name;
-      if (typeof d.pts === 'number') { ST.pts = d.pts; ST.gems = +d.gems || 0; if (Array.isArray(d.owned)) ST.owned = d.owned; if (d.eq) ST.eq = Object.assign({}, ST.eq, d.eq); stSaveLocal(); }
+      if (typeof d.pts === 'number') { ST.pts = d.pts; ST.gems = PTS.gems = +d.gems || 0; if (Array.isArray(d.owned)) ST.owned = d.owned; if (d.eq) ST.eq = Object.assign({}, ST.eq, d.eq); stSaveLocal(); }
       ME.banned = !!d.banned;
       updateDoc(uref, { lastSeen: serverTimestamp(), email: ME.email }).catch(() => {});
     }
@@ -3779,7 +3817,7 @@ async function fbAfterSignIn(u) {
     const d = s.data(); if (!d) return;
     const wasBanned = ME.banned; ME.banned = !!d.banned;
     if (typeof d.pts === 'number' && !PTS.dirty && (d.pts !== ST.pts || (+d.gems || 0) !== ST.gems)) {
-      const up = d.pts > ST.pts; ST.pts = d.pts; ST.gems = +d.gems || 0;
+      const up = d.pts > ST.pts; ST.pts = d.pts; ST.gems = PTS.gems = +d.gems || 0;
       if (Array.isArray(d.owned)) ST.owned = d.owned; if (d.eq) ST.eq = Object.assign({}, ST.eq, d.eq);
       stSaveLocal(); refreshPts();
       if (up) ytNotice('ได้รับดาวจากแอดมิน', amt(ST.pts) + ' ดาวทอง');
@@ -3825,7 +3863,7 @@ function fbAfterSignOut() {
   const was = !!ME.uid;
   unsubAll(['user', 'friends', 'inReq', 'outReq', 'threads', 'reports']); stopRoomListener(); stopDmListener();
   /* ออกจากระบบแล้วล้างแต้ม/ของในเครื่อง (ของจริงอยู่ในบัญชีแล้ว) กันบัญชีถัดไปบนเครื่องเดียวกันได้แต้มติดไป */
-  if (was) { clearTimeout(PTS.t); PTS.dirty = false; Object.assign(ST, JSON.parse(JSON.stringify(ST_FRESH))); stSaveLocal(); }
+  if (was) { clearTimeout(PTS.t); PTS.dirty = false; PTS.gems = 0; Object.assign(ST, JSON.parse(JSON.stringify(ST_FRESH))); stSaveLocal(); }
   Object.assign(ME, { uid: '', name: '', email: '', photo: '', code: '', provider: '', isAdmin: false, banned: false });
   SOC.friends = []; SOC.incoming = []; SOC.outgoing = []; SOC.threads = {}; SOC.dm = {};
   if (window.ytAuthState) window.ytAuthState(false);
@@ -3842,15 +3880,36 @@ function fbWatchCatalog() {
   UNSUB.catalogE = onSnapshot(collection(FB.db, 'events'), s => { CAT.events = {}; s.docs.forEach(d => { CAT.events[d.id] = d.data(); }); rerender(); }, err => console.warn('events', err));
 }
 
-/* ---- points sync ---- */
-const PTS = { dirty: false, t: null };
+/* ---- points sync ----
+   ดาวทอง/ของแต่ง: เขียนค่าล่าสุดทับ
+   ดาวเพชร: ส่งเฉพาะส่วนที่ใช้ไป (increment ติดลบ) เพราะกฎฐานข้อมูลไม่ให้ผู้ใช้เพิ่มดาวเพชรเอง
+   และไม่ทับดาวเพชรที่แอดมินเพิ่งอนุมัติให้ระหว่างนั้น */
+const PTS = { dirty: false, t: null, gems: 0 };
 const stSaveLocal = stSave;
 stSave = function () {
   const r = stSaveLocal(); refreshPts();
   if (live()) {
     PTS.dirty = true; clearTimeout(PTS.t);
     const uid = ME.uid;
-    PTS.t = setTimeout(async () => { try { if (uid === ME.uid) await FB.F.updateDoc(FB.F.doc(FB.db, 'users', uid), { pts: ST.pts, gems: ST.gems, owned: ST.owned, eq: ST.eq }); } catch (e) { /* ignore */ } PTS.dirty = false; }, 600);
+    PTS.t = setTimeout(async () => {
+      if (uid !== ME.uid) { PTS.dirty = false; return; }
+      const { doc, updateDoc, getDoc, increment } = FB.F, ref = doc(FB.db, 'users', uid);
+      const spent = Math.min(0, ST.gems - PTS.gems);
+      if (ST.gems > PTS.gems) ST.gems = PTS.gems;
+      try {
+        const patch = { pts: ST.pts, owned: ST.owned, eq: ST.eq };
+        if (spent) patch.gems = increment(spent);
+        await updateDoc(ref, patch); PTS.gems += spent;
+      } catch (e) { /* ignore */ }
+      PTS.dirty = false;
+      try {
+        const d = (await getDoc(ref)).data();
+        if (d && !PTS.dirty && uid === ME.uid && typeof d.pts === 'number') {
+          const g = +d.gems || 0; PTS.gems = g;
+          if (g !== ST.gems || d.pts !== ST.pts) { ST.pts = d.pts; ST.gems = g; stSaveLocal(); refreshPts(); if (route() === 'stamps' || route() === 'profile') renderView(); }
+        }
+      } catch (e) { /* ignore */ }
+    }, 600);
   }
   return r;
 };
@@ -4035,9 +4094,12 @@ service cloud.firestore {
     // ข้อมูลบัญชี + แต้ม (เจ้าของและแอดมินเท่านั้น)
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.get('banned', false) == false;
+      // ดาวเพชร: บัญชีใหม่เริ่มที่ 0 และเจ้าของบัญชีลดได้อย่างเดียว (เพิ่มได้จากแอดมินอนุมัติการเติมเงิน)
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.get('banned', false) == false
+        && request.resource.data.get('gems', 0) == 0;
       allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
-        && request.resource.data.get('banned', false) == resource.data.get('banned', false));
+        && request.resource.data.get('banned', false) == resource.data.get('banned', false)
+        && request.resource.data.get('gems', 0) <= resource.data.get('gems', 0));
       allow delete: if isAdmin();
       match /friends/{fid} {
         allow read: if signedIn() && request.auth.uid == uid;
@@ -4047,6 +4109,20 @@ service cloud.firestore {
           (request.auth.uid == uid && exists(/databases/$(database)/documents/friendRequests/$(fid + '_' + uid)))
           || (request.auth.uid == fid && exists(/databases/$(database)/documents/friendRequests/$(uid + '_' + fid))));
       }
+    }
+
+    // แจ้งโอนเติมดาวเพชร: เจ้าของบัญชีสร้างได้ (สถานะรอตรวจ) แอดมินตรวจและอนุมัติ
+    match /topups/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.baht is int
+        && request.resource.data.baht >= 10 && request.resource.data.baht <= 2000
+        && request.resource.data.gems == request.resource.data.baht * 10
+        && request.resource.data.slip is string && request.resource.data.slip.size() < 800000
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'baht', 'gems', 'ref', 'slip', 'status', 'createdAt']);
+      allow update, delete: if isAdmin();
     }
 
     // โปรไฟล์สาธารณะ: ชื่อ รูป รหัสเพื่อน
@@ -4128,7 +4204,7 @@ function viewAdmin() {
   if (!canAdmin()) return adminDenied();
   const t = S.adm.tab;
   const openReps = REP.list.filter(r => r.status !== 'resolved');
-  const tabs = [['overview', 'ภาพรวม'], ['venues', 'ร้าน'], ['events', 'อีเวนต์'], ['users', 'ผู้ใช้ & แต้ม'], ['reports', 'รายงานแชท' + (openReps.length ? ' (' + openReps.length + ')' : '')], ['settings', 'ตั้งค่า']];
+  const tabs = [['overview', 'ภาพรวม'], ['venues', 'ร้าน'], ['events', 'อีเวนต์'], ['users', 'ผู้ใช้ & แต้ม'], ['reports', 'รายงานแชท' + (openReps.length ? ' (' + openReps.length + ')' : '')], ['topups', 'เติมเงิน' + (tpAdmList().length ? ' (' + tpAdmList().length + ')' : '')], ['settings', 'ตั้งค่า']];
   let body = '';
   if (t === 'overview') {
     body = `<div class="stats adm-stats">
@@ -4153,6 +4229,8 @@ function viewAdmin() {
     body = `<div class="toolbar"><h3>อีเวนต์ / โชว์ศิลปิน</h3><button class="btn btn-primary btn-sm" data-act="adm-ev-new">${icon('plus')}เพิ่มอีเวนต์</button></div>
       <div class="adm-list">${evs.map(e => { const v = V(e.venue) || ALL_VENUES.find(x => x.id === e.venue); const a = A(e.artist); const past = e.d == null || e.d < 0;
         return `<div class="adm-row ${past ? 'off' : ''}"><div class="when-box"><b>${e.time}</b><small>${e.d == null ? '—' : e.d < 0 ? 'ผ่านไปแล้ว' : dayLabel(e.d)}</small></div><div class="min"><b>${esc(a ? a.name : e.artistName || '?')}</b><span class="faint small">${esc(v ? v.name : 'ร้านถูกลบ/ซ่อน')} · ${e.ticket ? 'บัตร ' + baht(e.ticket) : 'เข้าฟรี'}</span>${e.custom ? '<span class="badges">' + admPill('เพิ่มเอง') + '</span>' : ''}</div><div class="acts"><button class="btn btn-sm" data-act="adm-ev-edit" data-id="${e.id}">แก้ไข</button><button class="btn btn-sm" data-act="adm-ev-del" data-id="${e.id}">ลบ</button></div></div>`; }).join('') || '<div class="empty">ยังไม่มีอีเวนต์</div>'}</div>`;
+  } else if (t === 'topups') {
+    body = admTopupsHTML();
   } else if (t === 'users') {
     if (!FB.ok) {
       body = `<div class="card pad section"><h3>ผู้ใช้ (เดโม)</h3><p class="muted small">โหมดเดโมมีผู้ใช้คนเดียวคือเครื่องนี้ · เชื่อม Firebase แล้วจะเห็นผู้ใช้ทุกคน</p>
@@ -4180,6 +4258,7 @@ function viewAdmin() {
           <li><span>ถ้าขึ้นเว็บที่อื่นนอกจาก Firebase Hosting: Authentication → Settings → Authorized domains → Add domain ใส่โดเมนเว็บ เช่น ชื่อผู้ใช้.github.io</span></li>
           <li><span>Firestore → สร้าง collection <b>admins</b> → Document ID = Gmail ของแอดมินคนแรก</span></li>
         </ol></div>
+      ${payAdminCardHTML()}
       ${gmapsSettingsHTML()}
       <div class="card pad section"><div class="toolbar"><h3>Security rules (Firestore)</h3><button class="btn btn-sm" data-act="adm-copy-rules">${icon('copy')}คัดลอก</button></div><pre class="rules">${esc(FIRESTORE_RULES)}</pre></div>
       ${FB.ok ? `<div class="card pad section"><div class="toolbar"><h3>แอดมิน</h3><button class="btn btn-sm" data-act="adm-admins-load">${icon('swap')}${A2 ? 'โหลดใหม่' : 'แสดงรายชื่อ'}</button></div>
@@ -5408,6 +5487,446 @@ function gmapsSettingsHTML() {
     if (r.startsWith('venue-')) venueLive(r.slice(6));
   };
 }
+</script>
+<script>
+'use strict';
+/* =====================================================================
+   QR พร้อมเพย์ (ไม่ใช้ไลบรารีภายนอก)
+   - ppPayload(): ข้อความตามมาตรฐาน Thai QR / EMVCo ที่แอปธนาคารสแกนได้
+   - QRC.encode(): สร้าง QR Code แบบ byte mode ระดับแก้ผิด M (version 1–10)
+   ===================================================================== */
+function ppDigits(id) { return String(id || '').replace(/\D/g, ''); }
+/* เบอร์มือถือ 10 หลัก / เลขบัตรประชาชนหรือเลขผู้เสียภาษี 13 หลัก / e-Wallet 15 หลัก */
+function ppKind(id) { const d = ppDigits(id); return /^0\d{9}$/.test(d) ? 'phone' : d.length === 13 ? 'nid' : d.length === 15 ? 'ewallet' : ''; }
+function ppCrc16(s) {
+  let c = 0xFFFF;
+  for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }
+  return c;
+}
+function ppPayload(id, amount) {
+  const d = ppDigits(id), k = ppKind(d);
+  if (!k) throw new Error('bad-promptpay-id');
+  const f = (t, v) => t + String(v.length).padStart(2, '0') + v;
+  const target = k === 'phone' ? f('01', ('0000000000000' + d.replace(/^0/, '66')).slice(-13)) : f(k === 'nid' ? '02' : '03', d);
+  const money = amount ? f('54', (+amount).toFixed(2)) : '';
+  const p = f('00', '01') + f('01', amount ? '12' : '11') + f('29', f('00', 'A000000677010111') + target) + f('58', 'TH') + f('53', '764') + money + '6304';
+  return p + ppCrc16(p).toString(16).toUpperCase().padStart(4, '0');
+}
+function ppMask(id) { const d = ppDigits(id); return d ? '•••' + d.slice(-4) : ''; }
+
+const QRC = (() => {
+  const EXP = new Array(512), LOG = new Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11D; }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  const mul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+  function rsDivisor(deg) {
+    let r = [1];
+    for (let i = 0; i < deg; i++) { const n = new Array(r.length + 1).fill(0); for (let j = 0; j < r.length; j++) { n[j] ^= r[j]; n[j + 1] ^= mul(r[j], EXP[i]); } r = n; }
+    return r.slice(1);
+  }
+  function rsRemainder(data, div) {
+    const res = div.map(() => 0);
+    data.forEach(b => { const factor = b ^ res.shift(); res.push(0); div.forEach((c, i) => { res[i] ^= mul(c, factor); }); });
+    return res;
+  }
+  /* ระดับแก้ผิด M: จำนวน codeword แก้ผิดต่อบล็อก และจำนวนบล็อก (version 1–10) */
+  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  function rawModules(v) { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; }
+  const dataCw = v => Math.floor(rawModules(v) / 8) - ECC[v] * BLK[v];
+  function alignPos(v) {
+    if (v === 1) return [];
+    const n = Math.floor(v / 7) + 2, size = v * 4 + 17, step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2, r = [6];
+    for (let p = size - 7; r.length < n; p -= step) r.splice(1, 0, p);
+    return r;
+  }
+  function penalty(M, n) {
+    let s = 0;
+    const line = get => {
+      let r = 0, run = 1, prev = get(0), str = prev ? '1' : '0';
+      for (let i = 1; i < n; i++) { const c = get(i); str += c ? '1' : '0'; if (c === prev) { run++; if (run === 5) r += 3; else if (run > 5) r++; } else { run = 1; prev = c; } }
+      ['10111010000', '00001011101'].forEach(p => { for (let k = str.indexOf(p); k !== -1; k = str.indexOf(p, k + 1)) r += 40; });
+      return r;
+    };
+    for (let y = 0; y < n; y++) s += line(x => M[y][x]);
+    for (let x = 0; x < n; x++) s += line(y => M[y][x]);
+    let dark = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (M[y][x]) dark++;
+      if (x < n - 1 && y < n - 1) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) s += 3; }
+    }
+    return s + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+  }
+  function encode(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let v = 1;
+    for (; v <= 10; v++) if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= dataCw(v) * 8) break;
+    if (v > 10) throw new Error('qr-too-long');
+    const bits = [], put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    put(0, Math.min(4, dataCw(v) * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
+    for (let pad = 0xEC; data.length < dataCw(v); pad ^= 0xEC ^ 0x11) data.push(pad);
+    /* แบ่งบล็อก + Reed–Solomon แล้วสลับลำดับ codeword */
+    const nb = BLK[v], ec = ECC[v], raw = Math.floor(rawModules(v) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb), div = rsDivisor(ec), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) { const len = shortLen - ec + (i < nShort ? 0 : 1), dat = data.slice(k, k + len); k += len; blocks.push({ dat, ecc: rsRemainder(dat, div) }); }
+    const cw = [];
+    for (let i = 0; i <= shortLen - ec; i++) blocks.forEach(b => { if (i < b.dat.length) cw.push(b.dat[i]); });
+    for (let i = 0; i < ec; i++) blocks.forEach(b => cw.push(b.ecc[i]));
+    /* วางลวดลายคงที่ */
+    const size = v * 4 + 17, M = [], F = [];
+    for (let y = 0; y < size; y++) { M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+    const set = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    const ap = alignPos(v), na = ap.length;
+    for (let i = 0; i < na; i++) for (let j = 0; j < na; j++) {
+      if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ap[i] + dx, ap[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+    const fmt = mask => {
+      let r = mask; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const b = ((mask << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;  /* ระดับ M = 00 */
+      for (let i = 0; i <= 5; i++) set(8, i, g(i));
+      set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, g(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, g(i));
+      for (let i = 8; i < 15; i++) set(8, size - 15 + i, g(i));
+      set(8, size - 8, true);
+    };
+    fmt(0);
+    if (v >= 7) {
+      let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+      const b = (v << 12) | r;
+      for (let i = 0; i < 18; i++) { const bit = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, bit); set(c, a, bit); }
+    }
+    let i = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+        const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - vert : vert;
+        if (!F[y][x] && i < cw.length * 8) { M[y][x] = ((cw[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+      }
+    }
+    const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+      (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const apply = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && MASKS[m](x, y)) M[y][x] = !M[y][x]; };
+    let best = 0, bestScore = Infinity;
+    for (let m = 0; m < 8; m++) { apply(m); fmt(m); const s = penalty(M, size); if (s < bestScore) { bestScore = s; best = m; } apply(m); }
+    apply(best); fmt(best);
+    return { size, M, version: v, mask: best };
+  }
+  /* SVG ขาว-ดำ มีขอบว่าง 4 ช่องตามมาตรฐาน */
+  function svg(qr, label) {
+    const q = 4, n = qr.size + q * 2; let d = '';
+    for (let y = 0; y < qr.size; y++) for (let x = 0; x < qr.size; x++) if (qr.M[y][x]) d += `M${x + q} ${y + q}h1v1h-1z`;
+    return `<svg class="qr-svg" viewBox="0 0 ${n} ${n}" role="img" aria-label="${label || 'QR code'}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  /* PNG สำหรับบันทึกลงเครื่อง (ใต้ QR มีข้อความ เช่น ยอดเงินและชื่อผู้รับ) */
+  function png(qr, lines) {
+    const k = 10, q = 4, side = (qr.size + q * 2) * k, extra = (lines || []).length ? 30 + lines.length * 44 : 0;
+    const c = document.createElement('canvas'); c.width = side; c.height = side + extra;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let y = 0; y < qr.size; y++) for (let x = 0; x < qr.size; x++) if (qr.M[y][x]) g.fillRect((x + q) * k, (y + q) * k, k, k);
+    g.textAlign = 'center';
+    (lines || []).forEach((t, i) => { g.font = (i === 0 ? 'bold 36px' : '26px') + ' sans-serif'; g.fillText(t, side / 2, side + 14 + (i + 1) * 40); });
+    return c.toDataURL('image/png');
+  }
+  return { encode, svg, png };
+})();
+</script>
+<script>
+'use strict';
+/* =====================================================================
+   รอบ 4: เติมดาวเพชรผ่านพร้อมเพย์
+   - แอดมินใส่เบอร์/เลขพร้อมเพย์ในหลังบ้าน → ตั้งค่า (เก็บใน Firestore: config/pay)
+   - ผู้ใช้เลือกยอด → ได้ QR พร้อมเพย์ตามยอด → โอนจากแอปธนาคาร → แนบสลิป → แจ้งโอน (topups)
+   - แอดมินเช็กยอดเงินเข้าในแอปธนาคาร แล้วกดอนุมัติในหลังบ้าน → ดาวเพชรเข้าบัญชีผู้ใช้
+   - ยังไม่ตั้งพร้อมเพย์: โหมดเดโม (ไม่มี Firebase) ใช้การเติมจำลองแบบเดิม
+     ส่วนระบบจริง (เชื่อม Firebase) จะยังไม่เปิดรับเติมเงิน เพื่อไม่ให้มีดาวเพชรที่ไม่ได้จ่ายจริง
+   ===================================================================== */
+const PAY_KEY = 'yt-paycfg', TP_KEY = 'yt-topups', TP_MIN = 10, TP_MAX = 2000;
+const PAYCFG = { id: '', name: '' };
+const TP = { mine: [], pending: [], local: LSx.get(TP_KEY, []) || [], seen: {}, loaded: false, admLoaded: false, draft: null, busy: false };
+if (!FB_ON) Object.assign(PAYCFG, LSx.get(PAY_KEY, {}) || {});
+Object.assign(ICONS, {
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h4v-3"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>'
+});
+function payOn() { return !!ppKind(PAYCFG.id); }
+function tpRef() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = 'YT-'; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+function tpMs(t) { return t.at || tsMs(t.createdAt) || 0; }
+function tpWhen(t) { const ms = tpMs(t); return ms ? dayLabelTs(ms) + ' ' + clockOf(ms) : 'เมื่อสักครู่'; }
+const tpPill = s => `<span class="tp-pill ${s === 'approved' ? 'ok' : s === 'rejected' ? 'no' : 'wait'}">${s === 'approved' ? 'สำเร็จ' : s === 'rejected' ? 'ไม่ผ่าน' : 'รอตรวจ'}</span>`;
+function tpSaveLocal() {
+  TP.local = TP.local.slice(0, 20);
+  TP.local.forEach((t, i) => { if (i >= 6 && t.status !== 'pending') t.slip = ''; });   /* เก็บรูปสลิปไว้แค่รายการล่าสุด กันพื้นที่เครื่องเต็ม */
+  if (!LSx.set(TP_KEY, TP.local)) { TP.local.forEach(t => { if (t.status !== 'pending') t.slip = ''; }); LSx.set(TP_KEY, TP.local); }
+}
+/* เปิด sheet ใหม่โดยคงตำแหน่งที่เลื่อนไว้ */
+function tpReopen(fn) { const s = $('#sheet .sheet'), y = s ? s.scrollTop : 0; fn(); const n = $('#sheet .sheet'); if (n) n.scrollTop = y; }
+
+/* ---------- หน้าต่างเติมดาวเพชร ---------- */
+const _tpDemoSheet = stTopupSheet;
+stTopupSheet = function (step) {
+  if (!payOn()) return FB.ok ? tpClosedSheet() : _tpDemoSheet(step);
+  if (!S.topup) S.topup = { baht: 50 };
+  if (step === 'qr') return tpQrSheet();
+  if (step === 'sent') return tpSentSheet();
+  const T = S.topup, val = T.baht || 0, ok = val >= TP_MIN && val <= TP_MAX, needLogin = FB.ok && !ME.uid;
+  openSheet('เติมดาวเพชร', `<div class="section">
+    <p class="muted small">อัตรา 1 บาท = ${amt(BAHT_TO_GEM, 'gem')} ดาวเพชร · ดาวเพชรแยกจากดาวทองที่ได้ฟรี</p>
+    <div class="st-packs">${TOPUP.map(b => `<button class="st-pack ${val === b ? 'on' : ''}" data-act="tp-pick" data-v="${b}">${amt(b * BAHT_TO_GEM, 'gem')}<span>${baht(b)}</span></button>`).join('')}</div>
+    <div class="field"><label for="tp-custom">หรือใส่จำนวนเงินเอง (10–2,000 บาท)</label><input class="input" id="tp-custom" type="number" inputmode="numeric" min="${TP_MIN}" max="${TP_MAX}" placeholder="เช่น 75" value="${TOPUP.includes(val) || !val ? '' : val}"></div>
+    <div class="field"><label>ช่องทางชำระเงิน</label><div class="pp-way">${icon('qr')}<span><b>พร้อมเพย์</b><small>สแกน QR จ่ายจากแอปธนาคาร</small></span></div></div>
+    <div class="st-sum"><div class="line tot"><span class="l">ได้รับ</span><span class="r" id="tp-get">${amt(ok ? val * BAHT_TO_GEM : 0, 'gem', '+')}</span></div></div>
+    ${needLogin ? `<button class="btn btn-primary btn-block" data-act="tp-login">${icon('user')}เข้าสู่ระบบก่อนเติมเงิน</button>`
+      : `<button class="btn btn-primary btn-block" data-act="tp-qr" id="tp-go" ${ok ? '' : 'disabled'}>${icon('qr')}สร้าง QR พร้อมเพย์ ${ok ? baht(val) : ''}</button>`}
+    <p class="note">${icon('info')}<span>ดาวเพชรจะเข้าบัญชีหลังแอดมินตรวจยอดเงินเข้าแล้ว · ดาวเพชรแลกคืนเป็นเงินไม่ได้</span></p></div>`);
+  const c = $('#tp-custom');
+  if (c) c.addEventListener('input', () => {
+    const v = Math.floor(+c.value || 0), good = v >= TP_MIN && v <= TP_MAX; T.baht = v;
+    document.querySelectorAll('.st-pack').forEach(b => b.classList.remove('on'));
+    $('#tp-get').innerHTML = amt(good ? v * BAHT_TO_GEM : 0, 'gem', '+');
+    const g = $('#tp-go'); if (g) { g.disabled = !good; g.innerHTML = icon('qr') + 'สร้าง QR พร้อมเพย์ ' + (good ? baht(v) : ''); }
+  });
+};
+function tpClosedSheet() {
+  openSheet('เติมดาวเพชร', `<div class="section">
+    <div class="callout">${icon('info')}<div><b>ยังไม่เปิดรับเติมเงิน</b><p class="muted small">ร้านยังไม่ได้ตั้งค่ารับเงินผ่านพร้อมเพย์ · ระหว่างนี้เก็บดาวทองฟรีจากเควสและเช็กอินโชว์ได้</p></div></div>
+    ${canAdmin() ? `<button class="btn btn-primary btn-block" data-act="tp-setup">${icon('shield')}ไปตั้งค่าพร้อมเพย์ (แอดมิน)</button>` : '<button class="btn btn-block" data-act="sheet-close">ปิด</button>'}</div>`);
+}
+function tpQrSheet() {
+  const D = TP.draft; if (!D) { stTopupSheet(); return; }
+  const to = PAYCFG.name ? esc(PAYCFG.name) : 'บัญชีพร้อมเพย์ของร้าน';
+  openSheet('สแกนจ่ายด้วยพร้อมเพย์', `<div class="section pp">
+    <div class="pp-card">
+      <div class="pp-head"><b>พร้อมเพย์</b><span>PromptPay</span></div>
+      <div class="pp-qr">${D.img ? `<img class="qr-img" src="${D.img}" alt="QR พร้อมเพย์ ยอด ${baht(D.baht)}">` : QRC.svg(D.qr, 'QR พร้อมเพย์ ยอด ' + baht(D.baht))}</div>
+      <div class="pp-amt num">${baht(D.baht)}</div>
+      <div class="pp-to">ผู้รับ ${to} · พร้อมเพย์ ${esc(ppMask(PAYCFG.id))}</div>
+      <div class="pp-ref">รหัสอ้างอิง <b class="num">${D.ref}</b></div>
+    </div>
+    <div class="chips pp-acts"><a class="btn btn-sm" id="pp-save" href="#" download="yestoday-promptpay-${D.baht}.png">${icon('download')}บันทึกรูป QR</a></div>
+    <ol class="steps pp-steps">
+      <li><span>กดค้างที่ QR แล้วเลือกบันทึกรูป (หรือแคปหน้าจอ) จากนั้นเปิดแอปธนาคาร → สแกน → เลือกรูปจากเครื่อง · ถ้ามีอีกเครื่องสแกนจากจอนี้ได้เลย</span></li>
+      <li><span>ก่อนกดโอน เช็กว่าชื่อผู้รับคือ <b>${to}</b> และยอดเงิน <b>${baht(D.baht)}</b></span></li>
+      <li><span>โอนเสร็จแล้วแนบรูปสลิป แล้วกด "แจ้งโอนแล้ว"</span></li>
+    </ol>
+    <div class="pp-slip">${D.slip ? `<img src="${D.slip}" alt="สลิปที่แนบ">` : `<span class="faint small">${icon('image', 'ic ic-sm')}ยังไม่ได้แนบสลิป</span>`}
+      <label class="btn btn-sm ${D.slip ? '' : 'btn-primary'}">${icon('image', 'ic ic-sm')}${D.slip ? 'เปลี่ยนรูปสลิป' : 'แนบสลิป'}<input type="file" accept="image/*" id="pp-file" hidden></label></div>
+    <button class="btn btn-primary btn-block" data-act="tp-send" ${D.slip && !TP.busy ? '' : 'disabled'}>${TP.busy ? 'กำลังส่ง…' : 'แจ้งโอนแล้ว'}</button>
+    <button class="btn btn-block" data-act="tp-back">เปลี่ยนยอดเงิน</button>
+    <p class="note">${icon('info')}<span>ได้รับ ${amt(D.baht * BAHT_TO_GEM, 'gem', '+')} หลังแอดมินเห็นยอดเงินเข้าแล้ว · โอนผิดยอดหรือผิดบัญชีให้ติดต่อแอดมินพร้อมรหัสอ้างอิง</span></p></div>`);
+  if (!D.png) { try { D.png = QRC.png(D.qr, [baht(D.baht) + ' · PromptPay', D.ref]); } catch (e) { D.png = ''; } }
+  const a = $('#pp-save');
+  if (a) { if (D.png) a.href = D.png; else a.remove(); }
+  const f = $('#pp-file');
+  if (f) f.addEventListener('change', async () => {
+    const file = f.files && f.files[0]; if (!file) return;
+    try {
+      let d = await ytLoadImage(file, 1100, 0.72);
+      if (d.length > 700000) d = await ytLoadImage(file, 800, 0.6);
+      if (d.length > 700000) { toast('รูปใหญ่เกินไป ลองแคปหน้าจอสลิปแล้วแนบใหม่'); return; }
+      D.slip = d; tpReopen(() => stTopupSheet('qr'));
+    } catch (e) { toast(e && e.heic ? 'เปิดรูปแบบ HEIC ไม่ได้ ลองแคปหน้าจอสลิปแล้วแนบแทน' : 'เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+  });
+}
+function tpSentSheet() {
+  const D = TP.last || {};
+  openSheet('แจ้งโอนแล้ว', `<div class="section st-pay"><div class="st-big">${CUR_SVG.gem}<b class="num">+${((D.baht || 0) * BAHT_TO_GEM).toLocaleString()}</b></div>
+    <p class="muted" style="text-align:center">รอแอดมินตรวจยอดเงิน ${baht(D.baht || 0)} · รหัสอ้างอิง <b class="num">${esc(D.ref || '')}</b><br>ตรวจเสร็จแล้วดาวเพชรจะเข้าบัญชีเอง ดูสถานะได้ที่หน้าสะสมแต้ม</p>
+    <button class="btn btn-primary btn-block" data-act="sheet-close">เรียบร้อย</button></div>`);
+}
+async function tpSubmit() {
+  const D = TP.draft; if (!D || !D.slip || TP.busy) return;
+  if (FB.ok && !live()) { closeSheet(); openLogin(); return; }
+  if (live() && ME.banned) { toast('บัญชีนี้ถูกระงับ ติดต่อแอดมิน'); return; }
+  TP.busy = true; tpReopen(() => stTopupSheet('qr'));
+  try {
+    const rec = { baht: D.baht, gems: D.baht * BAHT_TO_GEM, ref: D.ref, slip: D.slip, status: 'pending' };
+    if (FB.ok) {
+      const { addDoc, collection, serverTimestamp } = FB.F;
+      await addDoc(collection(FB.db, 'topups'), Object.assign({ uid: ME.uid, name: ME.name || '', email: ME.email || '' }, rec, { createdAt: serverTimestamp() }));
+    } else {
+      TP.local.unshift(Object.assign({ id: 'tp' + Date.now(), uid: 'local', name: S.profile.name || 'ฉัน', email: ME.email || '' }, rec, { at: Date.now() }));
+      tpSaveLocal();
+    }
+    TP.last = { baht: D.baht, ref: D.ref }; TP.draft = null; TP.busy = false;
+    stTopupSheet('sent'); if (route() === 'stamps') renderView();
+  } catch (e) { TP.busy = false; tpReopen(() => stTopupSheet('qr')); toast('ส่งไม่สำเร็จ: ' + errText(e)); }
+}
+Object.assign(ACT, {
+  'tp-qr': () => {
+    const T = S.topup; if (!T || !(T.baht >= TP_MIN && T.baht <= TP_MAX)) return;
+    try { const qr = QRC.encode(ppPayload(PAYCFG.id, T.baht)); let img = ''; try { img = QRC.png(qr); } catch (e) { img = ''; } TP.draft = { baht: T.baht, ref: tpRef(), qr, img, slip: '', png: '' }; }
+    catch (e) { toast('สร้าง QR ไม่สำเร็จ · ให้แอดมินตรวจเลขพร้อมเพย์ในหลังบ้าน'); return; }
+    stTopupSheet('qr');
+  },
+  'tp-back': () => { TP.draft = null; stTopupSheet(); },
+  'tp-send': () => tpSubmit(),
+  'tp-login': () => { closeSheet(); openLogin(); },
+  'tp-setup': () => { closeSheet(); S.adm.tab = 'settings'; go('admin'); }
+});
+
+/* ---------- รายการเติมเงินของฉัน (หน้าสะสมแต้ม) ---------- */
+function tpMineHTML() {
+  const list = (FB.ok ? TP.mine : TP.local).slice(0, 5);
+  if (!list.length) return '';
+  return `<div class="card pad section tp-mine"><h3>การเติมเงินของฉัน</h3><div class="lines">${list.map(t => `<div class="line"><span class="l"><span class="tp-amt"><b>${baht(t.baht)}</b> · ${amt(t.gems, 'gem', '+')}</span><small class="faint">${esc(t.ref || '')} · ${tpWhen(t)}</small>${t.status === 'rejected' && t.reason ? `<small class="tp-why">${esc(t.reason)}</small>` : ''}</span><span class="r">${tpPill(t.status)}</span></div>`).join('')}</div>
+    ${list.some(t => t.status === 'pending') ? `<p class="faint small">รายการ "รอตรวจ" จะเปลี่ยนเองเมื่อแอดมินตรวจยอดเงินแล้ว</p>` : ''}</div>`;
+}
+{
+  const _vf = viewFor;
+  viewFor = r => { const h = _vf(r); return r === 'stamps' ? h.replace('<div class="seg" role="tablist">', tpMineHTML() + '<div class="seg" role="tablist">') : h; };
+}
+function tpNotify(t) {
+  if (t.status === 'approved') {
+    ST.log.unshift({ kind: 'topup', title: 'เติมเงิน ' + baht(t.baht) + ' · พร้อมเพย์', pts: t.gems, cur: 'gem', at: Date.now() }); stSaveLocal();
+    ytNotice('เติมดาวเพชรสำเร็จ', amt(t.gems, 'gem', '+') + ' · ' + esc(t.ref || ''), 'gem');
+  } else if (t.status === 'rejected') ytNotice('การเติมเงินไม่ผ่าน', esc(t.reason || 'ติดต่อแอดมินพร้อมรหัสอ้างอิง ' + (t.ref || '')), 'gem');
+}
+
+/* ---------- ระบบจริง: ฟังสถานะการเติมเงิน ---------- */
+function tpUnwatch() { ['topMine', 'topAdm'].forEach(k => { if (UNSUB[k]) { try { UNSUB[k](); } catch (e) { /* ignore */ } UNSUB[k] = null; } }); }
+function tpWatch() {
+  tpUnwatch(); TP.seen = {}; TP.loaded = false; TP.admLoaded = false;
+  if (!live()) return;
+  const { collection, query, where, onSnapshot } = FB.F;
+  const rows = s => s.docs.map(d => Object.assign({ id: d.id }, d.data({ serverTimestamps: 'estimate' })));
+  UNSUB.topMine = onSnapshot(query(collection(FB.db, 'topups'), where('uid', '==', ME.uid)), s => {
+    const list = rows(s).sort((a, b) => tpMs(b) - tpMs(a)), first = !TP.loaded; TP.loaded = true;
+    list.forEach(t => { const was = TP.seen[t.id]; TP.seen[t.id] = t.status; if (!first && was === 'pending' && t.status !== 'pending') tpNotify(t); });
+    TP.mine = list; if (route() === 'stamps') renderView();
+  }, err => console.warn('topups (mine)', err));
+  if (ME.isAdmin) UNSUB.topAdm = onSnapshot(query(collection(FB.db, 'topups'), where('status', '==', 'pending')), s => {
+    const before = new Set(TP.pending.map(t => t.id)), first = !TP.admLoaded; TP.admLoaded = true;
+    TP.pending = rows(s).sort((a, b) => tpMs(a) - tpMs(b));
+    const fresh = TP.pending.filter(t => !before.has(t.id) && t.uid !== ME.uid);
+    if (!first && fresh.length) ytNotice('มีแจ้งโอนเติมเงินใหม่', esc(fresh[0].name || 'ผู้ใช้') + ' · ' + baht(fresh[0].baht), 'gem');
+    tpAdmRefresh();
+  }, err => console.warn('topups (admin)', err));
+}
+{
+  const _in = fbAfterSignIn;
+  fbAfterSignIn = async function (u) { await _in(u); tpWatch(); };
+  const _out = fbAfterSignOut;
+  fbAfterSignOut = function () { tpUnwatch(); TP.mine = []; TP.pending = []; TP.seen = {}; TP.draft = null; _out(); };
+  const _wc = fbWatchCatalog;
+  fbWatchCatalog = function () {
+    _wc();
+    UNSUB.payCfg = FB.F.onSnapshot(FB.F.doc(FB.db, 'config', 'pay'), s => {
+      const d = (s.exists() && s.data()) || {}; PAYCFG.id = ppDigits(d.id); PAYCFG.name = String(d.name || '').slice(0, 60);
+      if (route() === 'admin' && S.adm.tab === 'topups') renderView();
+    }, err => console.warn('config/pay', err));
+  };
+}
+
+/* ---------- หลังบ้าน: ตรวจแจ้งโอน ---------- */
+function tpAdmList() { return FB.ok ? TP.pending : TP.local.filter(t => t.status === 'pending'); }
+function tpFind(id) { return (FB.ok ? TP.pending : TP.local).find(t => t.id === id); }
+function tpAdmRefresh() {
+  if (route() !== 'admin') return;
+  if (S.adm.tab === 'topups') { renderView(); return; }
+  const b = document.querySelector('.adm-tabs [data-t="topups"]'), n = tpAdmList().length;
+  if (b) b.textContent = 'เติมเงิน' + (n ? ' (' + n + ')' : '');
+}
+function admTopupsHTML() {
+  const list = tpAdmList();
+  const closed = payOn() ? '' : `<div class="callout">${icon('info')}<div><b>ยังไม่เปิดรับเติมเงิน</b><p class="muted small">ใส่เบอร์หรือเลขพร้อมเพย์ในแท็บ "ตั้งค่า" ก่อน ผู้ใช้ถึงจะเติมดาวเพชรได้</p><div style="margin-top:8px"><button class="btn btn-sm btn-primary" data-act="adm-tab" data-t="settings">ไปตั้งค่า</button></div></div></div>`;
+  return `${closed}<div class="toolbar"><h3>แจ้งโอนรอตรวจ (${list.length})</h3></div>
+    <p class="note">${icon('info')}<span>ก่อนกดอนุมัติ เปิดแอปธนาคารเช็กว่ามีเงินเข้าจริงตามยอดและเวลาในสลิป อย่าดูแค่รูปสลิป เพราะสลิปปลอมได้</span></p>
+    <div class="adm-list">${list.map(t => `<div class="adm-row tp-row"><button class="tp-thumb" data-act="tp-view" data-id="${esc(t.id)}" aria-label="ดูสลิป ${esc(t.ref || '')}">${t.slip ? `<img src="${t.slip}" alt="">` : '<span class="faint small">ไม่มีสลิป</span>'}</button>
+      <div class="min"><b>${baht(t.baht)} · ${amt(t.gems, 'gem', '+')}</b><span class="faint small">${esc(t.name || 'ผู้ใช้')}${t.email ? ' · ' + esc(t.email) : ''}</span><span class="faint small">${esc(t.ref || '')} · ${tpWhen(t)}</span></div>
+      <div class="acts"><button class="btn btn-sm btn-primary" data-act="tp-ok" data-id="${esc(t.id)}">อนุมัติ</button><button class="btn btn-sm" data-act="tp-no" data-id="${esc(t.id)}">ไม่อนุมัติ</button></div></div>`).join('') || '<div class="empty">ไม่มีรายการรอตรวจ</div>'}</div>
+    ${FB.ok ? `<p class="faint small">ประวัติทั้งหมดดูได้ใน Firebase Console → Firestore → topups</p>` : ''}`;
+}
+function tpViewSheet(t) {
+  openSheet('สลิป · ' + esc(t.ref || ''), `<div class="section">${t.slip ? `<img class="tp-slip-big" src="${t.slip}" alt="สลิปการโอน">` : '<div class="empty">ไม่มีรูปสลิป</div>'}
+    <div class="lines"><div class="line"><span class="l">ยอดที่ต้องได้รับ</span><span class="r"><b>${baht(t.baht)}</b></span></div><div class="line"><span class="l">ดาวเพชรที่จะได้</span><span class="r">${amt(t.gems, 'gem', '+')}</span></div><div class="line"><span class="l">ผู้แจ้ง</span><span class="r">${esc(t.name || 'ผู้ใช้')}</span></div><div class="line"><span class="l">แจ้งเมื่อ</span><span class="r">${tpWhen(t)}</span></div></div>
+    <div class="chips"><button class="btn btn-primary" data-act="tp-ok" data-id="${esc(t.id)}">อนุมัติ</button><button class="btn" data-act="tp-no" data-id="${esc(t.id)}">ไม่อนุมัติ</button></div></div>`);
+}
+const TP_WHY = ['ไม่พบยอดเงินเข้า', 'ยอดเงินไม่ตรงกับที่แจ้ง', 'สลิปไม่ชัดหรือใช้ซ้ำ'];
+async function tpDecide(id, ok, reason) {
+  if (TP.busy) return; TP.busy = true;
+  try {
+    if (FB.ok) {
+      const { doc, runTransaction, increment, serverTimestamp } = FB.F, tref = doc(FB.db, 'topups', id);
+      await runTransaction(FB.db, async tx => {
+        const s = await tx.get(tref), t = s.exists() ? s.data() : null;
+        if (!t || t.status !== 'pending') { const e = new Error('ตรวจไปแล้ว'); e.code = 'tp/done'; throw e; }
+        if (ok) tx.update(doc(FB.db, 'users', t.uid), { gems: increment(t.gems) });
+        tx.update(tref, { status: ok ? 'approved' : 'rejected', reason: reason || '', doneBy: ME.email || '', doneAt: serverTimestamp() });
+      });
+    } else {
+      const t = TP.local.find(x => x.id === id);
+      if (!t || t.status !== 'pending') { const e = new Error('ตรวจไปแล้ว'); e.code = 'tp/done'; throw e; }
+      t.status = ok ? 'approved' : 'rejected'; t.reason = reason || ''; t.doneAt = Date.now();
+      if (ok) { ST.gems += t.gems; stSave(); }
+      tpSaveLocal(); tpNotify(t);
+    }
+    closeSheet(); toast(ok ? 'อนุมัติแล้ว · ดาวเพชรเข้าบัญชีผู้ใช้แล้ว' : 'ไม่อนุมัติรายการนี้แล้ว');
+  } catch (e) { closeSheet(); toast(e && e.code === 'tp/done' ? 'รายการนี้ตรวจไปแล้ว' : 'ทำรายการไม่สำเร็จ: ' + errText(e)); }
+  TP.busy = false; if (route() === 'admin') renderView();
+}
+Object.assign(ACT, {
+  'tp-view': el => { const t = tpFind(el.dataset.id); if (t) tpViewSheet(t); },
+  'tp-ok': el => {
+    const t = tpFind(el.dataset.id); if (!t) return;
+    openSheet('ยืนยันการอนุมัติ', `<div class="section"><p>ให้ ${amt(t.gems, 'gem', '+')} แก่ <b>${esc(t.name || 'ผู้ใช้')}</b> จากยอดโอน <b>${baht(t.baht)}</b> (${esc(t.ref || '')})</p>
+      <p class="note">${icon('info')}<span>เช็กในแอปธนาคารแล้วว่ามีเงินเข้าจริง · อนุมัติแล้วยกเลิกไม่ได้ (ถ้าผิด ปรับลดดาวเพชรได้ที่แท็บผู้ใช้ & แต้ม)</span></p>
+      <button class="btn btn-primary btn-block" data-act="tp-ok2" data-id="${esc(t.id)}">ยืนยันอนุมัติ</button><button class="btn btn-block" data-act="sheet-close">ยกเลิก</button></div>`);
+  },
+  'tp-ok2': el => tpDecide(el.dataset.id, true),
+  'tp-no': el => {
+    const t = tpFind(el.dataset.id); if (!t) return;
+    openSheet('ไม่อนุมัติ · ' + esc(t.ref || ''), `<form class="section" data-form="tp-no" data-id="${esc(t.id)}"><p class="muted small">เหตุผลจะแสดงให้ผู้แจ้งโอนเห็น</p>
+      <div class="chips">${TP_WHY.map(w => `<button type="button" class="opt-btn" data-act="tp-why" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+      <div class="field"><label for="tp-reason">เหตุผล</label><input class="input" id="tp-reason" name="reason" maxlength="120" value="${esc(TP_WHY[0])}"></div>
+      <button class="btn btn-primary btn-block" type="submit">ยืนยันไม่อนุมัติ</button></form>`);
+  },
+  'tp-why': el => { const i = $('#tp-reason'); if (i) i.value = el.dataset.v; }
+});
+
+/* ---------- หลังบ้าน: ตั้งค่าพร้อมเพย์ ---------- */
+function payAdminCardHTML() {
+  const on = payOn();
+  let test = '';
+  if (on) { try { test = `<div class="pay-test"><div class="pp-qr sm">${QRC.svg(QRC.encode(ppPayload(PAYCFG.id)), 'QR ทดสอบพร้อมเพย์')}</div><p class="muted small">ทดสอบ: สแกน QR นี้ด้วยแอปธนาคาร แล้วดูว่าชื่อผู้รับถูกต้อง (ไม่ต้องกดโอน)</p></div>`; } catch (e) { test = ''; } }
+  return `<div class="card pad section pay-set"><h3>รับเติมเงินผ่านพร้อมเพย์</h3>
+    <p class="muted small">สถานะ: <b>${on ? 'เปิดรับอยู่ · พร้อมเพย์ ' + esc(ppMask(PAYCFG.id)) + (PAYCFG.name ? ' · ' + esc(PAYCFG.name) : '') : 'ยังไม่เปิด · ผู้ใช้จะเติมดาวเพชรไม่ได้'}</b></p>
+    <form class="adm-form" data-form="pay-set">
+      <div class="field"><label for="pay-id">เบอร์พร้อมเพย์ / เลขบัตรประชาชน / e-Wallet ID</label><input class="input" id="pay-id" name="id" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="เช่น 0812345678" value="${esc(PAYCFG.id)}"></div>
+      <div class="field"><label for="pay-name">ชื่อบัญชีที่ผู้โอนจะเห็นในแอปธนาคาร</label><input class="input" id="pay-name" name="name" maxlength="60" autocomplete="off" placeholder="เช่น นาย สมชาย ใจดี" value="${esc(PAYCFG.name)}"></div>
+      <div class="chips"><button class="btn btn-sm btn-primary" type="submit">บันทึก</button>${on ? '<button class="btn btn-sm" type="button" data-act="pay-off">ปิดรับเติมเงิน</button>' : ''}</div>
+    </form>${test}
+    <ol class="steps setup-steps"><li><span>ผู้ใช้เลือกยอด → ได้ QR พร้อมเพย์ตามยอด → โอนจากแอปธนาคาร → แนบสลิป → กดแจ้งโอน</span></li><li><span>แอดมินเช็กเงินเข้าในแอปธนาคาร แล้วกดอนุมัติในแท็บ "เติมเงิน" → ดาวเพชรเข้าบัญชีผู้ใช้</span></li></ol>
+    <p class="note">${icon('info')}<span>เลขพร้อมเพย์จะอยู่ใน QR ที่ทุกคนเห็น · ระบบไม่ตัดเงินอัตโนมัติ ต้องมีคนตรวจยอดก่อนอนุมัติ${FB.ok ? '' : ' · โหมดเดโม: ค่านี้เก็บในเครื่องนี้เท่านั้น'}</span></p></div>`;
+}
+async function paySave(id, name) {
+  const d = ppDigits(id);
+  if (d && !ppKind(d)) { toast('เลขพร้อมเพย์ไม่ถูกต้อง: ใช้เบอร์มือถือ 10 หลัก เลขบัตร 13 หลัก หรือ e-Wallet 15 หลัก'); return; }
+  const cfg = { id: d, name: String(name || '').trim().slice(0, 60) };
+  try {
+    if (FB.ok) { const { setDoc, doc, serverTimestamp } = FB.F; await setDoc(doc(FB.db, 'config', 'pay'), Object.assign({}, cfg, { by: ME.email || '', at: serverTimestamp() })); }
+    else LSx.set(PAY_KEY, cfg);
+    Object.assign(PAYCFG, cfg);
+    toast(cfg.id ? 'บันทึกแล้ว · เปิดรับเติมเงินผ่านพร้อมเพย์' : 'ปิดรับเติมเงินแล้ว'); renderView();
+  } catch (e) { toast('บันทึกไม่สำเร็จ: ' + errText(e)); }
+}
+ACT['pay-off'] = () => paySave('', PAYCFG.name);
+document.addEventListener('submit', e => {
+  const f = e.target, kind = f.dataset && f.dataset.form;
+  if (kind !== 'pay-set' && kind !== 'tp-no') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const fd = new FormData(f);
+  if (kind === 'pay-set') paySave(fd.get('id'), fd.get('name'));
+  else tpDecide(f.dataset.id, false, String(fd.get('reason') || '').trim().slice(0, 120) || TP_WHY[0]);
+}, true);
 </script>
 <script>
 'use strict';
