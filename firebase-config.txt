@@ -6,3 +6,4 @@ const firebaseConfig = {
   messagingSenderId: "758010676949",
   appId: "1:758010676949:web:04feba1d3160be20fc045c"
 };
+aiUrl: "https://yestoday-ai.hs8sih.workers.dev"
