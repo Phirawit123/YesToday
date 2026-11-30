@@ -1112,6 +1112,12 @@ window.YT_FIREBASE_CONFIG = {
    3) แนะนำให้จำกัดคีย์ให้ใช้ได้เฉพาะเว็บของเรา (ดูขั้นตอนในแอป: ฉัน → ระบบหลังบ้าน → ตั้งค่า)
    ===================================================================== */
 window.YT_GMAPS_KEY = "";
+/* =====================================================================
+   ตั้งค่า AI (Claude ผ่าน Cloudflare Worker) ไม่ใส่ก็ได้: แอปจะใช้ระบบจับคู่ในแอปแทน
+   ใส่ลิงก์ Worker เช่น "https://yestoday-ai.ชื่อ.workers.dev" ด้านล่าง
+   หรือใส่บรรทัด aiUrl: "ลิงก์" ในไฟล์ firebase-config.txt (ห้ามใส่ API key ของ Claude ในไฟล์ใด ๆ ของเว็บ)
+   ===================================================================== */
+window.YT_AI_URL = "";
 (function () {
   if (!/^https?:$/.test(location.protocol)) return;
   function get(u) { try { var x = new XMLHttpRequest(); x.open('GET', u, false); x.send(null); return x.status === 200 ? x.responseText : ''; } catch (e) { return ''; } }
@@ -1128,12 +1134,14 @@ window.YT_GMAPS_KEY = "";
   if (!t) return;
   t = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   var f = {};
-  ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId', 'googleMapsKey'].forEach(function (k) {
+  ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId', 'googleMapsKey', 'aiUrl'].forEach(function (k) {
     var m = t.match(new RegExp('["\'\u201c\u201d\u2018\u2019]?\\b' + k + '["\'\u201c\u201d\u2018\u2019]?\\s*:\\s*["\'\u201c\u201d\u2018\u2019]([^"\'\u201c\u201d\u2018\u2019\\s]+)["\'\u201c\u201d\u2018\u2019]'));
     if (m) f[k] = m[1];
   });
   if (f.googleMapsKey && !window.YT_GMAPS_KEY) window.YT_GMAPS_KEY = f.googleMapsKey;
   delete f.googleMapsKey;
+  if (f.aiUrl && !window.YT_AI_URL) window.YT_AI_URL = f.aiUrl;
+  delete f.aiUrl;
   if (!ok(window.YT_FIREBASE_CONFIG) && ok(f)) put(f);
 })();
 </script>
@@ -5927,6 +5935,52 @@ document.addEventListener('submit', e => {
   if (kind === 'pay-set') paySave(fd.get('id'), fd.get('name'));
   else tpDecide(f.dataset.id, false, String(fd.get('reason') || '').trim().slice(0, 120) || TP_WHY[0]);
 }, true);
+</script>
+<script>
+/* ================= AI: เรียก Claude ผ่าน Cloudflare Worker =================
+   ใช้เมื่อเปิดเว็บนอก Claude เช่น GitHub Pages และตั้ง aiUrl ไว้ใน firebase-config.txt
+   API key ของ Claude อยู่ใน Worker เท่านั้น หน้าเว็บส่งแค่ prompt ไปให้ Worker
+   ถ้า Worker ล่ม ช้าเกิน 25 วินาที หรือโควตาเต็ม aiAsk() จะใช้ parseLocal() แทน */
+const AI_URL = String(window.YT_AI_URL || '').trim();
+const AI_URL_OK = /^https:\/\/[^\s]+$/.test(AI_URL) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(AI_URL);
+
+function aiError(code, msg) { const e = new Error(msg || code); e.code = code; return e; }
+
+/* ทำหน้าที่แทน window.claude 'sample': รับ prompt คืน { text } */
+function workerSample() {
+  return async function (prompt, opts) {
+    opts = opts || {};
+    let r;
+    try {
+      r = await fetch(AI_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+        signal: opts.signal
+      });
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      throw aiError('network', 'ต่อ Worker ไม่ได้');
+    }
+    if (r.status === 429) throw aiError('rate_limited');
+    if (!r.ok) throw aiError('http_' + r.status);
+    const d = await r.json().catch(() => null);
+    return { text: String((d && d.text) || '') };
+  };
+}
+
+{
+  const _initSample = initSample;
+  initSample = function () {
+    _initSample();
+    /* เปิดใน Claude ให้ใช้ของ Claude ตามเดิม นอกนั้นใช้ Worker ถ้าตั้งไว้ */
+    if (!window.claude && !SAMPLE && AI_URL_OK) {
+      SAMPLE = workerSample();
+      sampleState = 'ready';
+      refreshAiLabel();
+    }
+  };
+}
 </script>
 <script>
 'use strict';
